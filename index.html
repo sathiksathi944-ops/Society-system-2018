@@ -538,6 +538,13 @@ const firebaseConfig = {
   measurementId: "G-780ZDRH42B"
 };
 
+// For GitHub Pages deployment
+const AUTHORIZED_DOMAINS = [
+  'hi944-ops.github.io',
+  'localhost',
+  '127.0.0.1'
+];
+
 let fbAuth = null;
 
 // Wait for Firebase to load, then initialize
@@ -1045,8 +1052,29 @@ async function sendEmailLink(email) {
   if (!fbAuth) {
     throw new Error('Firebase Auth is not initialized. Please refresh the page.');
   }
-  await fbAuth.sendSignInLinkToEmail(email, { url: EMAIL_LINK_RETURN_URL, handleCodeInApp: true });
-  window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+  try {
+    await fbAuth.sendSignInLinkToEmail(email, { 
+      url: EMAIL_LINK_RETURN_URL, 
+      handleCodeInApp: true 
+    });
+    window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+  } catch (error) {
+    if (error.code === 'auth/unauthorized-continue-uri') {
+      throw new Error(
+        `Domain not authorized in Firebase.\n\n` +
+        `You must add this domain to Firebase:\n` +
+        `${window.location.hostname}\n\n` +
+        `Steps:\n` +
+        `1. Go to Firebase Console\n` +
+        `2. Select "east-moon-dafa5" project\n` +
+        `3. Authentication → Settings\n` +
+        `4. Scroll to "Authorized domains"\n` +
+        `5. Add: ${window.location.hostname}\n` +
+        `6. Save and try again`
+      );
+    }
+    throw error;
+  }
 }
 
 async function completeEmailLinkSignIn() {
