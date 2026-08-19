@@ -154,37 +154,6 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
 </head>
 <body>
 
-<!-- ===================== Firebase (Phone Auth for registration) =====================
-     NOTE: firebaseConfig below is the real Web app config from the Firebase
-     Console (Project settings -> General -> Your apps -> Web app).        -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.1/firebase-app-compat.min.js" onerror="window.__fbLoadFailed=true"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.13.1/firebase-auth-compat.min.js" onerror="window.__fbLoadFailed=true"></script>
-<script>
-  // fbAuth stays null if the SDK failed to load (e.g. no network access
-  // in the preview app, blocked CDN, offline). Everything that uses it
-  // checks for null first instead of throwing an uncaught error.
-  let fbAuth = null;
-  try {
-    if (typeof firebase === 'undefined' || window.__fbLoadFailed) {
-      console.error('Firebase SDK did not load - phone verification for registration will be unavailable until this page can reach gstatic.com.');
-    } else {
-      const firebaseConfig = {
-        apiKey: "AIzaSyAOLy49X5IZriELtF_CgnWBIZAEzb7dj4U",
-        authDomain: "society-2018.firebaseapp.com",
-        projectId: "society-2018",
-        storageBucket: "society-2018.firebasestorage.app",
-        messagingSenderId: "630248940748",
-        appId: "1:630248940748:web:90c71b3fb33e10c396ce69",
-        measurementId: "G-JR4T4NBWW6"
-      };
-      firebase.initializeApp(firebaseConfig);
-      fbAuth = firebase.auth();
-    }
-  } catch (e) {
-    console.error('Firebase init error:', e);
-  }
-</script>
-
 <!-- ===================== LOGIN ===================== -->
 <button class="register-corner-btn" id="openRegisterBtn" type="button" title="Register as a new member">
   <span class="register-corner-icon">＋</span> Register
@@ -223,7 +192,7 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
     <div class="reg-steps" id="regSteps">
       <div class="reg-step-dot active" data-step="1"><span class="num">1</span>Details</div>
       <div class="reg-step-line"></div>
-      <div class="reg-step-dot" data-step="2"><span class="num">2</span>Mobile</div>
+      <div class="reg-step-dot" data-step="2"><span class="num">2</span>Email</div>
       <div class="reg-step-line"></div>
       <div class="reg-step-dot" data-step="3"><span class="num">3</span>Verify</div>
     </div>
@@ -243,6 +212,15 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
         <div class="form-group">
           <label for="regEmail">Email Address</label>
           <input type="email" id="regEmail" required>
+        </div>
+        <div class="form-group">
+          <label for="regPhone">Mobile Number</label>
+          <div class="phone-input-row">
+            <select id="regCountryCode" required>
+              <option value="" disabled selected>Code</option>
+            </select>
+            <input type="tel" id="regPhone" inputmode="numeric" placeholder="e.g. 9876543210" required>
+          </div>
         </div>
 
         <!-- Staff/member-only fields -->
@@ -303,54 +281,43 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
             <input type="password" id="regConfirmPassword" autocomplete="new-password" required>
           </div>
         </div>
-        <p class="hint" style="margin-top:-10px;margin-bottom:16px;">At least 8 characters. Next you'll verify your mobile number with an OTP before your account is created.</p>
+        <p class="hint" style="margin-top:-10px;margin-bottom:16px;">At least 8 characters. Next you'll verify your email address via a link we send you, before your account is created.</p>
 
-        <button type="submit" class="btn" id="registerBtn">Continue to Mobile Verification</button>
+        <button type="submit" class="btn" id="registerBtn">Continue to Email Verification</button>
         <div class="error-message" id="regError"></div>
       </form>
     </div>
 
-    <!-- ---------- STEP 2: Mobile number entry ---------- -->
+    <!-- ---------- STEP 2: Email verification (send link) ---------- -->
     <div class="reg-step-panel" id="regStep2">
       <button type="button" class="reg-step-back" id="step2BackBtn">&larr; Back to details</button>
       <div class="step2-summary" id="step2Summary"></div>
-      <form id="phoneStepForm">
-        <div class="form-group">
-          <label for="regPhone">Mobile Number</label>
-          <div class="phone-input-row">
-            <select id="regCountryCode" required>
-              <option value="" disabled selected>Code</option>
-            </select>
-            <input type="tel" id="regPhone" inputmode="numeric" placeholder="e.g. 9876543210" required>
-          </div>
-          <p class="hint">We'll text a one-time code to this number to confirm it's really you before your account is created.</p>
-        </div>
-        <div id="recaptcha-container"></div>
-        <button type="submit" class="btn" id="sendOtpBtn">Send OTP</button>
-        <div class="error-message" id="phoneStepError"></div>
+      <form id="emailStepForm">
+        <p class="hint" style="margin-bottom:16px;">We'll email a verification link to <b id="step2EmailDisplay"></b>. Open it on this device to confirm it's really you before your account is created.</p>
+        <button type="submit" class="btn" id="sendOtpBtn">Send Verification Link</button>
+        <div class="error-message" id="emailStepError"></div>
       </form>
     </div>
 
-    <!-- ---------- STEP 3: OTP verification ---------- -->
+    <!-- ---------- STEP 3: waiting for the emailed link to be opened ---------- -->
     <div class="reg-step-panel" id="regStep3">
-      <button type="button" class="reg-step-back" id="step3BackBtn">&larr; Change number</button>
+      <button type="button" class="reg-step-back" id="step3BackBtn">&larr; Change email</button>
       <p class="modal-subtitle" id="otpSentToText" style="text-align:left;margin-bottom:16px;"></p>
-      <form id="otpStepForm">
-        <div class="form-group">
-          <label for="regOtp">One-Time Code (OTP)</label>
-          <input type="text" id="regOtp" class="otp-input" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" required>
-        </div>
-        <div class="resend-row">
-          <span id="resendCountdownText">Resend available in <b id="resendSeconds">30</b>s</span>
-          <button type="button" id="resendOtpBtn" disabled>Resend OTP</button>
-        </div>
-        <button type="submit" class="btn" id="verifyOtpBtn" style="margin-top:16px;">Verify &amp; Complete Registration</button>
-        <div class="error-message" id="otpStepError"></div>
-      </form>
+      <div class="info-message" style="display:block;text-align:left;">
+        Check your inbox (and spam folder) and open the link we emailed you.
+        Opening it on this device/browser will bring you right back here and
+        finish your registration automatically - you don't need to do
+        anything else on this screen.
+      </div>
+      <div class="resend-row">
+        <span id="resendCountdownText">Resend available in <b id="resendSeconds">30</b>s</span>
+        <button type="button" id="resendOtpBtn" disabled>Resend Link</button>
+      </div>
+      <div class="error-message" id="otpStepError"></div>
     </div>
 
     <div class="generated-id-box" id="generatedIdBox">
-      <div class="verified-phone-note">✓ Mobile number verified</div>
+      <div class="verified-phone-note">✓ Email verified</div>
       <div id="generatedIdLabel">Your Member ID</div>
       <div class="id-value" id="generatedIdValue"></div>
       <div class="hint" id="generatedIdHint">Your registration is <b>pending admin approval</b>. Once approved, come back and log in with your mobile number and password — we'll then email you a one-time code.</div>
@@ -512,6 +479,15 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
   </div>
 </div>
 
+<!-- Firebase (compat build - works with the plain classic script below,
+     no bundler/module system needed). Only Auth is used, purely to send
+     and verify the registration email-link; nothing else in the app
+     talks to Firebase. -->
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+
 <script>
 /* =========================================================================
    CONFIGURATION
@@ -525,23 +501,76 @@ body { font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; background:linea
    accounts is NEVER stored or checked here - it is sent once at
    registration time and verified only on the server.
 
-   Registration now requires phone verification before an account is
-   ever written to the database (staff AND admin). This means Code.gs
-   needs two additional actions on top of the existing ones:
-     - sendRegistrationOtp({ phone, purpose }) -> { success:true }
-         Generates + emails/texts a fresh OTP tied to (phone, purpose)
-         with its own short expiry (e.g. 5 min) and a resend cooldown.
-     - verifyRegistrationOtp({ phone, otp, purpose }) -> { success:true, phoneVerifyToken }
-         Checks the OTP, and on success issues a short-lived signed
-         token proving that phone was verified for that purpose.
-   registerMember / registerAdmin must now also accept and validate
-   phoneVerifyToken (rejecting the call if it's missing, expired, or
-   doesn't match the phone/purpose) before creating the record - the
-   client can never be trusted to assert "the phone was verified" on
-   its own.
+   Registration now requires EMAIL verification before an account is
+   ever written to the database (staff AND admin), and that verification
+   is now done through Firebase Authentication's email-link sign-in
+   instead of Apps Script emailing a typed OTP. Firebase doesn't have a
+   typed-code equivalent for email (that's an SMS-only feature) - it
+   works by emailing the user a link. Opening that link on this page
+   signs the user into Firebase and proves they control the address;
+   we then hand the resulting Firebase ID token to the backend.
+   Phone OTP has been removed entirely - the mobile number is still
+   collected (staff use it to log in) but is no longer itself verified.
+
+   Code.gs no longer needs sendRegistrationOtp / verifyRegistrationOtp.
+   Instead, registerMember / registerAdmin must accept an
+   emailVerifyToken that is now a Firebase ID token, and verify it
+   server-side before creating the record (Apps Script can't use the
+   Firebase Admin SDK directly, so verify it either by calling Google's
+   tokeninfo endpoint - GET https://oauth2.googleapis.com/tokeninfo?id_token=...
+   with UrlFetchApp - or by validating the JWT's signature against
+   Google's public certs, and by checking the payload's "email" and
+   "email_verified":true claims plus that "aud"/"iss" match this
+   Firebase project). The client can never be trusted to assert "the
+   email was verified" on its own.
    ========================================================================= */
 const GOOGLE_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
 const API_KEY = 'REPLACE_WITH_SAME_KEY_AS_SCRIPT_PROPERTY';
+
+/* ---- Firebase (registration email verification only) ---- */
+const firebaseConfig = {
+  apiKey: "AIzaSyCKI8MkOCTKgq3T3WF1lxFfDFC0XEDM7ZQ",
+  authDomain: "east-moon-dafa5.firebaseapp.com",
+  projectId: "east-moon-dafa5",
+  storageBucket: "east-moon-dafa5.firebasestorage.app",
+  messagingSenderId: "403539124898",
+  appId: "1:403539124898:web:48387210f09f7f20776dfb",
+  measurementId: "G-780ZDRH42B"
+};
+
+let fbAuth = null;
+
+// Wait for Firebase to load, then initialize
+function initFirebase() {
+  return new Promise((resolve) => {
+    function checkFirebase() {
+      if (typeof firebase !== 'undefined' && firebase.apps !== undefined) {
+        try {
+          if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+          }
+          fbAuth = firebase.auth();
+          console.log('Firebase initialized successfully');
+          resolve(true);
+        } catch (err) {
+          console.error('Firebase initialization error:', err);
+          resolve(false);
+        }
+      } else {
+        setTimeout(checkFirebase, 100);
+      }
+    }
+    checkFirebase();
+  });
+}
+
+// Initialize Firebase when script loads
+initFirebase();
+// Where the emailed link should send the user back to. Stripping any
+// query string keeps repeated verification attempts pointing at a clean
+// URL rather than chaining ?oobCode=... params from a previous visit.
+const EMAIL_LINK_RETURN_URL = window.location.origin + window.location.pathname;
+const EMAIL_FOR_SIGNIN_KEY = 'communityAppEmailForSignIn';
 
 let session = { role: null, token: null, memberId: null, name: null, expiresAt: null };
 let appData = { members: [], events: [], announcements: [], files: [] };
@@ -983,35 +1012,76 @@ document.getElementById('roleStaffBtn').addEventListener('click', () => setRegRo
 document.getElementById('roleAdminBtn').addEventListener('click', () => setRegRole('admin'));
 
 /* ---------------- Registration step navigation ----------------
-   Step 1 (details) is collected locally only - nothing is sent to the
-   server yet. Step 2 collects the mobile number and requests an OTP.
-   Step 3 verifies that OTP; only once it is confirmed do we actually
-   call registerMember / registerAdmin and write the account to the
-   database. This guarantees every account (staff AND admin) is bound
-   to a verified, reachable phone number before it ever gets saved. */
-let regDetails = null;       // captured at end of step 1
-let regPhoneInfo = null;     // { countryCode, localPhone, fullPhone }
+   Step 1 (details, including the mobile number as a plain field) is
+   collected locally only - nothing is sent to the server yet. Step 2
+   emails a Firebase sign-in link to the entered address. Step 3 just
+   waits - there's nothing to submit. When the user opens that link
+   (on this same device/browser), completeEmailLinkSignIn() below runs
+   automatically on page load, obtains a Firebase ID token proving the
+   address was verified, and only then do we call registerMember /
+   registerAdmin to write the account to the database. This guarantees
+   every account (staff AND admin) is bound to a verified, reachable
+   email address before it ever gets saved.
+   Phone number OTP verification has been removed - the mobile number
+   is still collected (staff use it to log in) but is no longer itself
+   verified. */
+let regDetails = null;       // captured at end of step 1 (includes countryCode/localPhone)
 let resendTimer = null;
 let resendSecondsLeft = 0;
 
-/* ---- Firebase Phone Auth (registration only) ----
-   Replaces the old sendRegistrationOtp/verifyRegistrationOtp backend
-   calls. Firebase sends the real SMS directly to the device; the
-   backend (Code.gs) no longer generates or emails/texts an OTP for
-   registration. Instead, after Firebase confirms the code, the client
-   gets a Firebase ID token and sends THAT as phoneVerifyToken to
-   registerMember/registerAdmin. Code.gs must verify that ID token
-   (via Firebase's public keys / a REST call to Google) instead of
-   looking up a code it generated itself - this file alone can't make
-   that backend change since Code.gs wasn't provided here. */
-let regRecaptchaVerifier = null;
-let regConfirmationResult = null;
-
-function getRegRecaptchaVerifier() {
-  if (!regRecaptchaVerifier) {
-    regRecaptchaVerifier = new firebase.auth.RecaptchaVerifier('recaptcha-container', { size: 'invisible' });
+/* ---- Firebase email-link verification (registration only) ----
+   sendEmailLink(email) asks Firebase to email a sign-in link to that
+   address. The link points back at EMAIL_LINK_RETURN_URL with a
+   short-lived oobCode Firebase attaches itself. We also stash the
+   email in localStorage under EMAIL_FOR_SIGNIN_KEY so that when the
+   link is opened on this device we know whose sign-in it is without
+   asking again (Firebase's own recommended pattern). completeEmail-
+   LinkSignIn() (called once at startup) detects that we've landed on
+   an email-link URL, signs in, and - if a matching registration draft
+   is still saved - finishes registration automatically using the
+   resulting Firebase ID token as emailVerifyToken. Sending the link
+   needs a live connection and is never queued. */
+async function sendEmailLink(email) {
+  if (!fbAuth) {
+    throw new Error('Firebase Auth is not initialized. Please refresh the page.');
   }
-  return regRecaptchaVerifier;
+  await fbAuth.sendSignInLinkToEmail(email, { url: EMAIL_LINK_RETURN_URL, handleCodeInApp: true });
+  window.localStorage.setItem(EMAIL_FOR_SIGNIN_KEY, email);
+}
+
+async function completeEmailLinkSignIn() {
+  if (!fbAuth) return; // Firebase not ready yet
+  if (!fbAuth.isSignInWithEmailLink(window.location.href)) return;
+  let email = window.localStorage.getItem(EMAIL_FOR_SIGNIN_KEY);
+  if (!email) {
+    // Link opened in a different browser/device than it was requested
+    // from - we don't have the address cached, so ask for it.
+    email = window.prompt('Enter the email address you registered with to finish verifying it:');
+  }
+  // Clean the oobCode etc. out of the URL either way, so a refresh
+  // doesn't try to consume the same (now used) link again.
+  history.replaceState(null, '', EMAIL_LINK_RETURN_URL);
+  if (!email) return;
+  try {
+    const result = await fbAuth.signInWithEmailLink(email, window.location.href);
+    window.localStorage.removeItem(EMAIL_FOR_SIGNIN_KEY);
+    const emailVerifyToken = await result.user.getIdToken();
+    const draft = await loadCache('regDraft');
+    if (draft && draft.regDetails && draft.regDetails.email === email) {
+      regDetails = draft.regDetails;
+      openRegisterModal(true);
+      document.getElementById('otpSentToText').textContent = 'Verified! Finishing your registration...';
+      goToStep(3);
+      stopResendCountdown();
+      document.getElementById('resendCountdownText').style.display = 'none';
+      document.getElementById('resendOtpBtn').style.display = 'none';
+      await finishRegistration(emailVerifyToken);
+    } else {
+      alert('Your email address (' + email + ') is verified. Please reopen Register and re-enter your details to finish creating your account.');
+    }
+  } catch (err) {
+    alert('This verification link is invalid or has expired. Please register again and request a new link.');
+  }
 }
 
 function goToStep(n) {
@@ -1025,22 +1095,24 @@ function goToStep(n) {
   document.getElementById('modalSubtitle').style.display = n === 1 ? '' : 'none';
 }
 
-function openRegisterModal() {
-  document.getElementById('registerForm').reset();
-  document.getElementById('phoneStepForm').reset();
-  document.getElementById('otpStepForm').reset();
+function openRegisterModal(resumingFromEmailLink) {
+  registerModal.classList.add('active');
   document.getElementById('generatedIdBox').style.display = 'none';
   document.getElementById('regError').style.display = 'none';
-  document.getElementById('phoneStepError').style.display = 'none';
+  document.getElementById('emailStepError').style.display = 'none';
   document.getElementById('otpStepError').style.display = 'none';
+  if (resumingFromEmailLink) {
+    // Coming back in via completeEmailLinkSignIn() - regDetails/role are
+    // already populated from the saved draft, so don't wipe the forms or
+    // jump back to step 1.
+    return;
+  }
+  document.getElementById('registerForm').reset();
+  document.getElementById('emailStepForm').reset();
   regDetails = null;
-  regPhoneInfo = null;
   stopResendCountdown();
-  if (regRecaptchaVerifier) { regRecaptchaVerifier.clear(); regRecaptchaVerifier = null; }
-  regConfirmationResult = null;
   setRegRole('staff');
   goToStep(1);
-  registerModal.classList.add('active');
   offerDraftResume();
 }
 
@@ -1053,6 +1125,8 @@ async function offerDraftResume() {
   setRegRole(regDetails.role);
   document.getElementById('regName').value = regDetails.name || '';
   document.getElementById('regEmail').value = regDetails.email || '';
+  document.getElementById('regCountryCode').value = regDetails.countryCode || '';
+  document.getElementById('regPhone').value = regDetails.localPhone || '';
   document.getElementById('regPassword').value = regDetails.password || '';
   document.getElementById('regConfirmPassword').value = regDetails.confirmPassword || '';
   if (regDetails.role === 'admin') {
@@ -1066,18 +1140,13 @@ async function offerDraftResume() {
     document.getElementById('regMaritalStatus').value = regDetails.maritalStatus || '';
   }
   document.getElementById('step2Summary').innerHTML =
-    'Resuming registration for <b>' + escapeHtml(regDetails.name || '') + '</b>. Verify your mobile number to continue.';
-  if (draft.regPhoneInfo) {
-    document.getElementById('regCountryCode').value = draft.regPhoneInfo.countryCode;
-    document.getElementById('regPhone').value = draft.regPhoneInfo.localPhone;
-  }
+    'Resuming registration for <b>' + escapeHtml(regDetails.name || '') + '</b>. Verify your email to continue.';
+  document.getElementById('step2EmailDisplay').textContent = regDetails.email || '';
   goToStep(2);
 }
 function closeRegisterModal() {
   registerModal.classList.remove('active');
   stopResendCountdown();
-  if (regRecaptchaVerifier) { regRecaptchaVerifier.clear(); regRecaptchaVerifier = null; }
-  regConfirmationResult = null;
 }
 document.getElementById('openRegisterBtn').addEventListener('click', openRegisterModal);
 document.getElementById('closeRegisterBtn').addEventListener('click', closeRegisterModal);
@@ -1096,6 +1165,12 @@ document.getElementById('registerForm').addEventListener('submit', (e) => {
   if (password.length < 8) { showBox(errorEl, 'Password must be at least 8 characters'); return; }
   if (password !== confirmPassword) { showBox(errorEl, 'Passwords do not match'); return; }
 
+  const countryCode = document.getElementById('regCountryCode').value;
+  const localNumber = document.getElementById('regPhone').value.trim();
+  const localDigits = localNumber.replace(/\D/g, '');
+  if (!countryCode) { showBox(errorEl, 'Please select a country code'); return; }
+  if (localDigits.length < 6 || localDigits.length > 12) { showBox(errorEl, 'Enter a valid mobile number (without the country code)'); return; }
+
   if (selectedRegRole === 'admin') {
     const username = document.getElementById('regUsername').value.trim();
     const masterKey = document.getElementById('regMasterKey').value;
@@ -1105,6 +1180,7 @@ document.getElementById('registerForm').addEventListener('submit', (e) => {
       role: 'admin',
       name: document.getElementById('regName').value.trim(),
       email: document.getElementById('regEmail').value.trim(),
+      countryCode, localPhone: localDigits,
       username, password, confirmPassword, masterKey
     };
   } else {
@@ -1112,6 +1188,7 @@ document.getElementById('registerForm').addEventListener('submit', (e) => {
       role: 'staff',
       name: document.getElementById('regName').value.trim(),
       email: document.getElementById('regEmail').value.trim(),
+      countryCode, localPhone: localDigits,
       dob: document.getElementById('regDob').value,
       address: document.getElementById('regAddress').value.trim(),
       job: document.getElementById('regJob').value.trim(),
@@ -1123,54 +1200,48 @@ document.getElementById('registerForm').addEventListener('submit', (e) => {
 
   document.getElementById('step2Summary').innerHTML =
     'Creating a <b>' + (selectedRegRole === 'admin' ? 'Administrator' : 'Staff / Member') + '</b> account for <b>' +
-    escapeHtml(regDetails.name || '') + '</b>. Verify your mobile number to continue.';
-  document.getElementById('phoneStepError').style.display = 'none';
+    escapeHtml(regDetails.name || '') + '</b>. Verify your email to continue.';
+  document.getElementById('step2EmailDisplay').textContent = regDetails.email || '';
+  document.getElementById('emailStepError').style.display = 'none';
   goToStep(2);
 });
 
-/* ---- Step 2: send OTP to the entered mobile number ---- */
-document.getElementById('phoneStepForm').addEventListener('submit', async (e) => {
+/* ---- Step 2: email the verification link, then wait on step 3 ---- */
+document.getElementById('emailStepForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const btn = document.getElementById('sendOtpBtn');
-  const errorEl = document.getElementById('phoneStepError');
-  const countryCode = document.getElementById('regCountryCode').value;
-  const localNumber = document.getElementById('regPhone').value.trim();
-  const localDigits = localNumber.replace(/\D/g, '');
-  if (!countryCode) { showBox(errorEl, 'Please select a country code'); return; }
-  if (localDigits.length < 6 || localDigits.length > 12) { showBox(errorEl, 'Enter a valid mobile number (without the country code)'); return; }
-  if (!fbAuth) { showBox(errorEl, 'Verification service unavailable — this app couldn\'t reach the phone-verification service. Check your internet connection and reload the page.'); return; }
-  if (location.protocol === 'file:') { showBox(errorEl, 'Mobile verification needs this page to be opened via http:// or https:// (e.g. hosted, or through a local server) — it won\'t work when opened directly as a file.'); return; }
+  const errorEl = document.getElementById('emailStepError');
 
-  regPhoneInfo = { countryCode, localPhone: localDigits, fullPhone: countryCode + localDigits.replace(/^0+/, '') };
-  setBusy(btn, true, 'Sending OTP...');
+  setBusy(btn, true, 'Sending link...');
   try {
-    // Firebase Phone Auth sends the real SMS directly - no backend call
-    // needed to dispatch the code.
-    const appVerifier = getRegRecaptchaVerifier();
-    regConfirmationResult = await fbAuth.signInWithPhoneNumber(regPhoneInfo.fullPhone, appVerifier);
-    await idbDelete('cache', 'regDraft');
+    await sendEmailLink(regDetails.email);
+    // Save the draft so that when the link is opened (possibly after
+    // closing this tab, or even after a page reload) we know what
+    // account to finish creating. Registration details include a
+    // plaintext password at this stage the same way the offline outbox
+    // already does - both are only ever stored in this browser's own
+    // IndexedDB, never sent anywhere until the email is verified.
+    await saveCache('regDraft', { regDetails });
     document.getElementById('otpSentToText').textContent =
-      'Enter the 6-digit code sent to ' + regPhoneInfo.fullPhone + '.';
-    document.getElementById('otpStepForm').reset();
+      'A verification link was sent to ' + regDetails.email + '.';
     document.getElementById('otpStepError').style.display = 'none';
+    document.getElementById('resendCountdownText').style.display = '';
+    document.getElementById('resendOtpBtn').style.display = '';
     goToStep(3);
     startResendCountdown(30);
-    document.getElementById('regOtp').focus();
   } catch (err) {
-    // Reset the widget so a fresh challenge is issued on retry.
-    if (regRecaptchaVerifier) { regRecaptchaVerifier.clear(); regRecaptchaVerifier = null; }
     if (!navigator.onLine) {
-      await saveCache('regDraft', { regDetails, regPhoneInfo });
-      showBox(errorEl, 'You need an internet connection to receive your verification code. Your details are saved on this device — reopen Register once you\'re back online to continue.');
+      await saveCache('regDraft', { regDetails });
+      showBox(errorEl, 'You need an internet connection to receive your verification link. Your details are saved on this device — reopen Register once you\'re back online to continue.');
     } else {
-      showBox(errorEl, err.message || 'Could not send the verification code. Please try again.');
+      showBox(errorEl, err.message || 'Could not send the verification link. Please try again.');
     }
   } finally {
     setBusy(btn, false);
   }
 });
 
-/* ---- Resend OTP with a cooldown ---- */
+/* ---- Resend the link with a cooldown ---- */
 function startResendCountdown(seconds) {
   stopResendCountdown();
   resendSecondsLeft = seconds;
@@ -1198,65 +1269,36 @@ document.getElementById('resendOtpBtn').addEventListener('click', async () => {
   const btn = document.getElementById('resendOtpBtn');
   const errorEl = document.getElementById('otpStepError');
   btn.disabled = true;
-  if (!fbAuth) {
-    document.getElementById('otpStepError').classList.remove('info-message');
-    document.getElementById('otpStepError').classList.add('error-message');
-    showBox(errorEl, 'Verification service unavailable — check your internet connection and reload the page.');
-    btn.disabled = false;
-    return;
-  }
   try {
-    if (regRecaptchaVerifier) { regRecaptchaVerifier.clear(); regRecaptchaVerifier = null; }
-    const appVerifier = getRegRecaptchaVerifier();
-    regConfirmationResult = await fbAuth.signInWithPhoneNumber(regPhoneInfo.fullPhone, appVerifier);
-    showBox(document.getElementById('otpStepError'), 'A new code has been sent.');
+    await sendEmailLink(regDetails.email);
+    await saveCache('regDraft', { regDetails });
+    showBox(document.getElementById('otpStepError'), 'A new link has been sent.');
     document.getElementById('otpStepError').classList.remove('error-message');
     document.getElementById('otpStepError').classList.add('info-message');
     startResendCountdown(30);
   } catch (err) {
     document.getElementById('otpStepError').classList.remove('info-message');
     document.getElementById('otpStepError').classList.add('error-message');
-    showBox(errorEl, err.message || 'Could not resend the code. Please try again.');
+    showBox(errorEl, err.message || 'Could not resend the link. Please try again.');
     btn.disabled = false;
   }
 });
 
-/* ---- Step 3: verify OTP, then finally create the account ---- */
-document.getElementById('otpStepForm').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const btn = document.getElementById('verifyOtpBtn');
+/* ---- Finish registration once Firebase has confirmed the email ----
+   Called from completeEmailLinkSignIn() after the user opens the
+   emailed link and Firebase hands back an ID token. This is the same
+   registerMember/registerAdmin call the old OTP-based step 3 used to
+   make - only where emailVerifyToken comes from is different. */
+async function finishRegistration(emailVerifyToken) {
   const errorEl = document.getElementById('otpStepError');
-  const otp = document.getElementById('regOtp').value.trim();
-  if (!/^\d{4,6}$/.test(otp)) { showBox(errorEl, 'Enter the code exactly as sent'); return; }
-
-  setBusy(btn, true, 'Verifying...');
   try {
-    // Firebase confirms the code was sent to this exact device session.
-    // On success we get a signed Firebase ID token proving phone
-    // ownership - that token is sent as phoneVerifyToken so the backend
-    // can verify it (via Firebase's public keys) instead of trusting the
-    // client. This check needs a live connection - it can't be queued.
-    let phoneVerifyToken;
-    try {
-      if (!regConfirmationResult) throw new Error('Verification session expired. Please request a new code.');
-      const userCred = await regConfirmationResult.confirm(otp);
-      phoneVerifyToken = await userCred.user.getIdToken();
-    } catch (err) {
-      if (!navigator.onLine) {
-        showBox(errorEl, 'You\'re offline — reconnect and try verifying again. Your code entry has not been lost.');
-        return;
-      }
-      throw new Error(err.code === 'auth/invalid-verification-code' ? 'Incorrect code. Please try again.' : (err.message || 'Verification failed.'));
-    }
-    let pendingSync = false;
-
     if (regDetails.role === 'admin') {
       const payload = {
         name: regDetails.name, email: regDetails.email, username: regDetails.username,
         password: regDetails.password, confirmPassword: regDetails.confirmPassword,
         masterKey: regDetails.masterKey,
-        countryCode: regPhoneInfo.countryCode, localPhone: regPhoneInfo.localPhone,
-        phoneVerifyToken
+        countryCode: regDetails.countryCode, localPhone: regDetails.localPhone,
+        emailVerifyToken
       };
       try {
         await callApi('registerAdmin', payload, { meta: { successMessage: 'Your admin registration has finished syncing and is now active.' } });
@@ -1265,18 +1307,17 @@ document.getElementById('otpStepForm').addEventListener('submit', async (e) => {
         document.getElementById('generatedIdHint').textContent = 'Your administrator account is active. You can log in now with your username and password.';
       } catch (err) {
         if (!err.queued) throw err;
-        pendingSync = true;
         document.getElementById('generatedIdLabel').textContent = 'Registration Saved on This Device';
         document.getElementById('generatedIdValue').textContent = '⏳ Pending Sync';
-        document.getElementById('generatedIdHint').textContent = 'Your phone was verified, but you\'re offline right now. This will be submitted automatically the moment you\'re back online.';
+        document.getElementById('generatedIdHint').textContent = 'Your email was verified, but you\'re offline right now. This will be submitted automatically the moment you\'re back online.';
       }
     } else {
       const payload = {
         name: regDetails.name, email: regDetails.email, dob: regDetails.dob,
         address: regDetails.address, job: regDetails.job, maritalStatus: regDetails.maritalStatus,
         age: regDetails.age, password: regDetails.password, confirmPassword: regDetails.confirmPassword,
-        countryCode: regPhoneInfo.countryCode, localPhone: regPhoneInfo.localPhone,
-        phoneVerifyToken
+        countryCode: regDetails.countryCode, localPhone: regDetails.localPhone,
+        emailVerifyToken
       };
       try {
         const res = await callApi('registerMember', payload, { meta: { successMessage: 'Your registration has finished syncing and is now pending admin approval.' } });
@@ -1285,10 +1326,9 @@ document.getElementById('otpStepForm').addEventListener('submit', async (e) => {
         document.getElementById('generatedIdHint').innerHTML = 'Your registration is <b>pending admin approval</b>. Once approved, come back and log in with your mobile number and password — we\'ll then email you a one-time code.';
       } catch (err) {
         if (!err.queued) throw err;
-        pendingSync = true;
         document.getElementById('generatedIdLabel').textContent = 'Registration Saved on This Device';
         document.getElementById('generatedIdValue').textContent = '⏳ Pending Sync';
-        document.getElementById('generatedIdHint').textContent = 'Your phone was verified, but you\'re offline right now. This will be submitted automatically the moment you\'re back online, and you\'ll get your Member ID then.';
+        document.getElementById('generatedIdHint').textContent = 'Your email was verified, but you\'re offline right now. This will be submitted automatically the moment you\'re back online, and you\'ll get your Member ID then.';
       }
     }
     await idbDelete('cache', 'regDraft');
@@ -1298,11 +1338,16 @@ document.getElementById('otpStepForm').addEventListener('submit', async (e) => {
     document.getElementById('generatedIdBox').style.display = 'block';
     updateConnectivityUI();
   } catch (err) {
-    showBox(errorEl, err.message);
-  } finally {
-    setBusy(btn, false);
+    // Account creation itself failed (e.g. master key rejected, email
+    // already registered) even though the email was successfully
+    // verified. Send the user back to step 1 so they can see the error
+    // and fix + resubmit; the verified token can't be reused since a
+    // fresh emailVerifyToken will be issued next time they verify.
+    goToStep(1);
+    document.getElementById('regSteps').style.display = '';
+    showBox(document.getElementById('regError'), err.message || 'Could not complete registration. Please try again.');
   }
-});
+}
 
 /* ---------------- Enter / exit app ---------------- */
 function enterApp() {
@@ -1679,6 +1724,21 @@ function escapeHtml(str) {
    outbox sync attempt so anything queued from a previous offline session
    gets flushed as soon as we're connected. */
 (async function initApp() {
+  // Wait for Firebase to initialize first
+  await new Promise(resolve => {
+    const checkFirebaseReady = setInterval(() => {
+      if (fbAuth) {
+        clearInterval(checkFirebaseReady);
+        resolve();
+      }
+    }, 100);
+    // Safety timeout - don't wait forever
+    setTimeout(() => {
+      clearInterval(checkFirebaseReady);
+      resolve();
+    }, 5000);
+  });
+
   try {
     await idbOpen();
     const cachedSession = await loadCache('session');
@@ -1692,6 +1752,11 @@ function escapeHtml(str) {
   }
   updateConnectivityUI();
   if (navigator.onLine) syncOutbox();
+  // If this page load is the user landing back here after clicking their
+  // registration verification link, finish signing them in and complete
+  // the registration - this needs IndexedDB (for the saved draft) to
+  // already be open, so it runs after the block above.
+  completeEmailLinkSignIn();
 })();
 
 </script>
